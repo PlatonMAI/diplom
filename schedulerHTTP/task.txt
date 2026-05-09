@@ -1,0 +1,71 @@
+Привет! Я разрабатываю бэкенд на фреймворке userver от яндекса. Мой проект находится в директории `/home/pvlebedko/diplom/schedulerHTTP`. Документация фреймворка находится в директории `/home/pvlebedko/diplom/docs/v2.15`.
+Собрать проект можно командой `make build-debug` из директории проекта.
+В проекте уже есть примеры реализации обработчиков http запросов и работы с базой данных postgresql.
+Данные для подключения к базе данных находятся в файле `/home/pvlebedko/diplom/psql.sh`. Схема таблиц описана в файле `/home/pvlebedko/diplom/schedulerHTTP/postgresql/schemas/postgres_db_1.sql`.
+
+
+Отлично, спасибо! Теперь давай займемся приведением в порядок структуры проекта. Давай вынесем http обработчики в отдельный слой handlers, а также добавим еще два слоя: repositories и domain. Тебе необходимо подготовить структуру проекта (создать файлы, подключить необходимые include'ы, зарегистрировать userver компоненты) по нижеприведенным сигнатурам классов и методов. Реализацию пока писать не нужно. В моем коде могут быть неточности. Конфигурацию scheduler_config, думаю, можно вынести в domain.
+```c++
+// ========== Domain ==========
+
+// Client
+
+struct ClientDemand {
+    int Id;
+    string Model;
+    int WorkloadBase;
+    int ParallelFactor;
+};
+
+struct Client {
+    string name;
+    vector<ClientDemand> demands;
+};
+
+// JobsHelper (наверно лучше создать папочку, каждый класс в своем файле)
+
+using JobHost = string;
+
+class IJobsHelper {
+public:
+    virtual JobHost Launch(const string& model) = 0;
+    virtual void Abort(const JobHost& host) = 0;
+    virtual bool Ping(const JobHost& host) = 0;
+}
+
+class TYtJobsHelper : public IJobsHelper {}
+
+class TLocalJobsHelper : public IJobsHelper {}
+
+// JobsScheduler
+
+struct Job {
+    int Id;
+    int WorkloadMax;
+    int WorkloadFull;
+};
+
+class JobsScheduler {
+public:
+    vector<Job> AllocateJobsForClient(const vector<Job> jobs);
+    vector<ClientDemand> RedistributeJobs(vector<ClientDemand> clients, const vector<Job>& jobs);
+}
+
+// ========== Repositories ==========
+
+class Repository {
+public:
+    void RegisterClient(const domain::Client& client);
+    void UpdateClientDemand(const domain::Client& client);
+    void DropClient(const string& name);
+
+    void CheckDeadsClients();
+    void CheckDeadsJobs();
+    void RedistributeJobs();
+
+private:
+    userver::storages::postgres::ClusterPtr pg_cluster_;
+    unique_ptr<IJobsHelper> jobs_helper_;
+    unique_ptr<JobsScheduler> jobs_scheduler_;
+}
+```

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Metrics Server{% endblock %}</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background: #f5f5f5;
+      color: #222;
+      font-size: 14px;
+    }
+    nav {
+      background: #1a1a2e;
+      color: #eee;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      height: 44px;
+    }
+    nav a { color: #aac4ff; text-decoration: none; font-size: 14px; }
+    nav a:hover { color: #fff; }
+    nav .brand { color: #fff; font-weight: 600; font-size: 15px; margin-right: 8px; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px 20px; }
+    h1 { font-size: 22px; margin: 0 0 20px; }
+    h2 { font-size: 17px; margin: 24px 0 10px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+    h3 { font-size: 14px; margin: 16px 0 8px; color: #444; }
+    a { color: #2563eb; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 7px 11px; text-align: left; }
+    th { background: #f0f0f0; font-weight: 600; }
+    tr:hover td { background: #fafafa; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-alive { background: #d1fae5; color: #065f46; }
+    .badge-dead  { background: #fee2e2; color: #991b1b; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+    .dot-green { background: #22c55e; }
+    .dot-red   { background: #ef4444; }
+    .card {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 6px 12px;
+      align-items: start;
+    }
+    .kv-grid .key { color: #666; font-size: 13px; }
+    .kv-grid .val { font-weight: 500; }
+    .percentile-table th, .percentile-table td { min-width: 80px; }
+    textarea.config-box {
+      width: 100%;
+      font-family: monospace;
+      font-size: 12px;
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 12px;
+      resize: vertical;
+    }
+    /* Chart controls */
+    .chart-controls {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .chart-controls label { font-size: 13px; color: #444; display: flex; align-items: center; gap: 6px; }
+    .chart-controls input, .chart-controls select {
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 13px;
+    }
+    .chart-controls button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 16px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .chart-controls button:hover { background: #1d4ed8; }
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 800px) { .chart-grid { grid-template-columns: 1fr; } }
+    .chart-card {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      padding: 12px 16px;
+    }
+    .chart-card h3 { margin: 0 0 10px; font-size: 13px; color: #555; }
+    .chart-card canvas { width: 100% !important; }
+    .section-divider { border: none; border-top: 1px solid #e5e5e5; margin: 24px 0; }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <nav>
+    <span class="brand">Metrics Server</span>
+    <a href="/">Главная</a>
+  </nav>
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

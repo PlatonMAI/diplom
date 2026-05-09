@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Клиент {{ client.name }}{% endblock %}
+
+{% block content %}
+<h1>Клиент: {{ client.name }}</h1>
+
+<div class="card">
+  <div class="kv-grid">
+    <span class="key">ID</span><span class="val">{{ client.id }}</span>
+    <span class="key">Имя</span><span class="val">{{ client.name }}</span>
+  </div>
+</div>
+
+<h2>Джобы клиента</h2>
+{% if jobs %}
+<table>
+  <thead>
+    <tr>
+      <th>Хост</th>
+      <th>Модель</th>
+      <th>Пул</th>
+      <th>workload_full</th>
+      <th>parallel_factor</th>
+      <th>Запущен</th>
+      <th>Остановлен</th>
+      <th>Статус</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for j in jobs %}
+    <tr>
+      <td><a href="/jobs/{{ j.id }}">{{ j.host }}</a></td>
+      <td>{{ j.model }}</td>
+      <td><a href="/pools/{{ j.pool }}">{{ j.pool }}</a></td>
+      <td>{{ j.workload_full }}</td>
+      <td>{{ j.parallel_factor }}</td>
+      <td>{{ j.launched_at.strftime('%Y-%m-%d %H:%M') if j.launched_at else '—' }}</td>
+      <td>{{ j.aborted_at.strftime('%Y-%m-%d %H:%M') if j.aborted_at else '—' }}</td>
+      <td>
+        {% if j.aborted_at %}
+          <span class="badge badge-dead"><span class="dot dot-red"></span>stopped</span>
+        {% else %}
+          <span class="badge badge-alive"><span class="dot dot-green"></span>alive</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Нет активных джобов.</p>
+{% endif %}
+{% endblock %}

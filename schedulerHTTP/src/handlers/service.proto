@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+service SchedulerHTTP {
+    rpc RegisterClient (domain::ClientDemand) returns (RegisterClientResponse);
+    rpc UpdateClientDemand (domain::ClientDemand) returns (UpdateClientDemandResponse);
+    rpc DropClient (Domain.ClientDemand) returns (EmptyResponse);
+}

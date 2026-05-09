@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Пул {{ pool }}{% endblock %}
+
+{% macro pct(v) %}{{ "%.1f"|format(v) if v is not none else '—' }}{% endmacro %}
+
+{% block content %}
+<h1>Пул: {{ pool }}</h1>
+
+<h2>Джобы пула</h2>
+<p style="color:#666;font-size:13px;">Показаны джобы, чьё время работы пересекается с выбранным временным интервалом.</p>
+
+{% if jobs %}
+<table>
+  <thead>
+    <tr>
+      <th>Хост</th>
+      <th>Модель</th>
+      <th>workload_max</th>
+      <th>Запущен</th>
+      <th>Остановлен</th>
+      <th>Статус</th>
+      <th>total_requests</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for j in jobs %}
+    <tr>
+      <td><a href="/jobs/{{ j.id }}">{{ j.host }}</a></td>
+      <td>{{ j.model }}</td>
+      <td>{{ j.workload_max }}</td>
+      <td>{{ j.launched_at.strftime('%Y-%m-%d %H:%M') if j.launched_at else '—' }}</td>
+      <td>{{ j.aborted_at.strftime('%Y-%m-%d %H:%M') if j.aborted_at else '—' }}</td>
+      <td>
+        {% if j.aborted_at %}
+          <span class="badge badge-dead"><span class="dot dot-red"></span>stopped</span>
+        {% else %}
+          <span class="badge badge-alive"><span class="dot dot-green"></span>alive</span>
+        {% endif %}
+      </td>
+      <td>{{ scalars[j.id].total_requests if j.id in scalars and scalars[j.id].total_requests is not none else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Нет джобов в данном временном интервале.</p>
+{% endif %}
+
+<h2>Скалярные метрики пула</h2>
+<div class="card">
+  <div class="kv-grid">
+    <span class="key">total_requests (сумма)</span>
+    <span class="val">{{ pool_scalar_total }}</span>
+  </div>
+</div>
+
+<h2>Квантильные метрики пула (среднее по джобам)</h2>
+{% if pool_quantile %}
+<table class="percentile-table">
+  <thead>
+    <tr><th>Метрика</th><th>p50</th><th>p75</th><th>p90</th><th>p95</th><th>p99</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>queue_wait_ms</td>
+      <td>{{ pct(pool_quantile.queue_wait_p50) }}</td>
+      <td>{{ pct(pool_quantile.queue_wait_p75) }}</td>
+      <td>{{ pct(pool_quantile.queue_wait_p90) }}</td>
+      <td>{{ pct(pool_quantile.queue_wait_p95) }}</td>
+      <td>{{ pct(pool_quantile.queue_wait_p99) }}</td>
+    </tr>
+    <tr>
+      <td>inference_ms</td>
+      <td>{{ pct(pool_quantile.inference_p50) }}</td>
+      <td>{{ pct(pool_quantile.inference_p75) }}</td>
+      <td>{{ pct(pool_quantile.inference_p90) }}</td>
+      <td>{{ pct(pool_quantile.inference_p95) }}</td>
+      <td>{{ pct(pool_quantile.inference_p99) }}</td>
+    </tr>
+  </tbody>
+</table>
+{% endif %}
+
+{% if jobs %}
+<h2>Квантильные метрики по джобам</h2>
+<table class="percentile-table">
+  <thead>
+    <tr>
+      <th>Джоб</th>
+      <th colspan="5">queue_wait_ms (p50/p75/p90/p95/p99)</th>
+      <th colspan="5">inference_ms (p50/p75/p90/p95/p99)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for j in jobs %}
+    {% set q = quantiles.get(j.id) %}
+    <tr>
+      <td><a href="/jobs/{{ j.id }}">{{ j.host }}</a></td>
+      {% if q %}
+      <td>{{ pct(q.queue_wait_p50) }}</td>
+      <td>{{ pct(q.queue_wait_p75) }}</td>
+      <td>{{ pct(q.queue_wait_p90) }}</td>
+      <td>{{ pct(q.queue_wait_p95) }}</td>
+      <td>{{ pct(q.queue_wait_p99) }}</td>
+      <td>{{ pct(q.inference_p50) }}</td>
+      <td>{{ pct(q.inference_p75) }}</td>
+      <td>{{ pct(q.inference_p90) }}</td>
+      <td>{{ pct(q.inference_p95) }}</td>
+      <td>{{ pct(q.inference_p99) }}</td>
+      {% else %}
+      <td colspan="10" style="color:#aaa">—</td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h2>Мгновенные метрики</h2>
+
+<div class="chart-controls">
+  <label>От: <input type="datetime-local" id="ctrl_from" value="{{ default_from }}"></label>
+  <label>До: <input type="datetime-local" id="ctrl_to" value="{{ default_to }}"></label>
+  <label>Интервал:
+    <select id="ctrl_interval">
+      <option value="second">Секунда</option>
+      <option value="minute" selected>Минута</option>
+      <option value="hour">Час</option>
+      <option value="day">День</option>
+    </select>
+  </label>
+  <label>Функция:
+    <select id="ctrl_func">
+      <option value="avg" selected>Среднее</option>
+      <option value="median">Медиана</option>
+      <option value="min">Минимум</option>
+      <option value="max">Максимум</option>
+    </select>
+  </label>
+  <button onclick="applyControls()">Применить</button>
+</div>
+
+<div class="chart-grid">
+  <div class="chart-card"><h3>GPU Utilization (%)</h3><canvas id="chart_gpu_utilization"></canvas></div>
+  <div class="chart-card"><h3>SM GPU Utilization (%)</h3><canvas id="chart_sm_gpu_utilization"></canvas></div>
+  <div class="chart-card"><h3>GPU Memory Usage (%)</h3><canvas id="chart_gpu_memory_usage"></canvas></div>
+  <div class="chart-card"><h3>Queue Size (current)</h3><canvas id="chart_queue_size_current"></canvas></div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<script>
+  const POOL = "{{ pool }}";
+  const DEFAULT_FROM = "{{ default_from }}";
+  const DEFAULT_TO = "{{ default_to }}";
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const METRICS = [
+  { key: "gpu_utilization",    chartId: "chart_gpu_utilization" },
+  { key: "sm_gpu_utilization", chartId: "chart_sm_gpu_utilization" },
+  { key: "gpu_memory_usage",   chartId: "chart_gpu_memory_usage" },
+  { key: "queue_size_current", chartId: "chart_queue_size_current" },
+];
+
+const COLORS = ["#1a1a2e", "#2563eb", "#16a34a", "#dc2626", "#d97706", "#7c3aed", "#0891b2", "#be185d"];
+
+const charts = {};
+
+function makeChart(canvasId) {
+  const ctx = document.getElementById(canvasId).getContext("2d");
+  return new Chart(ctx, {
+    type: "line",
+    data: { datasets: [] },
+    options: {
+      animation: false,
+      responsive: true,
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: true, labels: { boxWidth: 12, font: { size: 11 } } } },
+      scales: {
+        x: {
+          type: "time",
+          time: { tooltipFormat: "yyyy-MM-dd HH:mm:ss" },
+          ticks: { maxTicksLimit: 8, font: { size: 11 } },
+        },
+        y: { ticks: { font: { size: 11 } } },
+      },
+    },
+  });
+}
+
+function updateChart(chart, seriesArr) {
+  chart.data.datasets = seriesArr.map((s, i) => ({
+    label: s.label,
+    data: s.data,
+    borderColor: COLORS[i % COLORS.length],
+    backgroundColor: "transparent",
+    borderWidth: s.avg ? 2.5 : 1.5,
+    borderDash: s.avg ? [] : [4, 3],
+    pointRadius: 0,
+    tension: 0.1,
+  }));
+  chart.update();
+}
+
+async function fetchAndUpdate(metric, chartId, fromTs, toTs, interval, func) {
+  const params = new URLSearchParams({ metric, from_ts: fromTs, to_ts: toTs, interval, func });
+  const resp = await fetch(`/api/pools/${encodeURIComponent(POOL)}/instant?${params}`);
+  const json = await resp.json();
+  updateChart(charts[chartId], json.series || []);
+}
+
+function getControls() {
+  const from = document.getElementById("ctrl_from").value;
+  const to   = document.getElementById("ctrl_to").value;
+  const interval = document.getElementById("ctrl_interval").value;
+  const func     = document.getElementById("ctrl_func").value;
+  return { from, to, interval, func };
+}
+
+function applyControls() {
+  const { from, to, interval, func } = getControls();
+  METRICS.forEach(m => fetchAndUpdate(m.key, m.chartId, from, to, interval, func));
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("ctrl_from").value = DEFAULT_FROM;
+  document.getElementById("ctrl_to").value   = DEFAULT_TO;
+  METRICS.forEach(m => { charts[m.chartId] = makeChart(m.chartId); });
+  applyControls();
+});
+</script>
+{% endblock %}

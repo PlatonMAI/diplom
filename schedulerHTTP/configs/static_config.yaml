@@ -1,0 +1,157 @@
+components_manager:
+    task_processors:  # Task processor is an executor for coroutine tasks
+
+        main-task-processor:  # Make a task processor for CPU-bound coroutine tasks.
+            worker_threads: 4  # Process tasks in 4 threads.
+
+        fs-task-processor:  # Make a separate task processor for filesystem bound tasks.
+            worker_threads: 2
+
+    default_task_processor: main-task-processor
+
+    components:  # Configuring components that were registered via component_list
+        server:
+            listener:  # configuring the main listening socket...
+                port: 8080  # ...to listen on this port and...
+                task_processor: main-task-processor  # ...process incoming requests on this task processor.
+
+        logging:
+            fs-task-processor: fs-task-processor
+            loggers:
+                default:
+                    file_path: '@stderr'
+                    level: info
+                    overflow_behavior: discard  # Drop logs if the system is too busy to write them down.
+
+        # Dynamic config options. Cache is disabled, updates are disabled.
+        dynamic-config:
+            # For most of userver dynamic configs, defaults are used, some are overridden here.
+            # See userver "dynamic config" docs for what configs exist.
+            defaults:
+                HTTP_CLIENT_CONNECTION_POOL_SIZE: 1000
+                POSTGRES_DEFAULT_COMMAND_CONTROL:
+                    network_timeout_ms: 750
+                    statement_timeout_ms: 500
+
+        testsuite-support: {}
+
+        congestion-control:
+
+        http-client:
+        http-client-core:
+            load-enabled: true
+            fs-task-processor: fs-task-processor
+
+        dns-client:
+            fs-task-processor: fs-task-processor
+
+        tests-control:
+            load-enabled: true
+            path: /tests/{action}
+            method: POST
+            task_processor: main-task-processor
+
+        handler-ping:
+            path: /ping
+            method: GET
+            task_processor: main-task-processor
+            throttling_enabled: false
+            url_trailing_slash: strict-match
+
+        postgres-db-1:
+            dbconnection: postgresql://pvlebedko:1234@localhost:5432/schedulerhttp_db
+            dbconnection#env: DB_CONNECTION
+            blocking_task_processor: fs-task-processor
+            dns_resolver: async
+            sync-start: true
+            connlimit_mode: manual
+
+        app-config:
+            clients:
+                client1:
+                    weight: 1
+                client2:
+                    weight: 2
+            clients_ping_timeout_ms: 5000
+            models:
+                model1:
+                    local_pool:
+                        replicas_per_job: 1
+                        batch_size: 1
+                        batch_time_window_ms: 0
+                        workload_max: 100
+                    default_yt_pool:
+                        replicas_per_job: 3
+                        batch_size: 32
+                        batch_time_window_ms: 10000
+                        workload_max: 200
+                    yt_pools:
+                        gpu_l40_80g:
+                            replicas_per_job: 4
+                            batch_size: 48
+                            batch_time_window_ms: 15000
+                            workload_max: 300
+                    local_path: /home/pvlebedko/diplom/remote_inference_client/model_quantized.onnx
+                    yt_path: //home/user/model1
+                model2:
+                    local_pool:
+                        replicas_per_job: 1
+                        batch_size: 8
+                        batch_time_window_ms: 3000
+                        workload_max: 50
+                    default_yt_pool:
+                        replicas_per_job: 2
+                        batch_size: 16
+                        batch_time_window_ms: 6000
+                        workload_max: 100
+                    yt_pools:
+                        gpu_l40_80g:
+                            replicas_per_job: 3
+                            batch_size: 24
+                            batch_time_window_ms: 9000
+                            workload_max: 200
+                    local_path: /var/models/model2
+                    yt_path: //home/user/model2
+            scheduler:
+                local_mode: true
+                yt:
+                    proxy: kolmogorov
+                    pool: remote-inference
+                    pool_trees:
+                        - gpu_anshan_80g  # A800
+                        - gpu_ledong_48g  # L40
+                        - gpu_tesla_a100_80g  # A100
+                jobs_ping_interval_ms: 1000
+            inference_server:
+                local_path: /home/pvlebedko/diplom/inference_server/dist/inference_server_cpu
+                yt_path: //home/user/inference_server
+                enable_client_prioritization: true
+                queue_size: 100
+
+        jobs-helper: {}
+        scheduler-repository: {}
+
+        clients-register:
+            path: /clients/register
+            method: POST
+            task_processor: main-task-processor
+        clients-update:
+            path: /clients/update
+            method: POST
+            task_processor: main-task-processor
+        clients-drop:
+            path: /clients/drop
+            method: POST
+            task_processor: main-task-processor
+        jobs-config-id:
+            path: /jobs/config/{job_id}
+            method: GET
+            task_processor: main-task-processor
+        jobs-stats:
+            path: /jobs/stats
+            method: GET
+            task_processor: main-task-processor
+        jobs-stats-id:
+            path: /jobs/stats/{job_id}
+            method: GET
+            task_processor: main-task-processor

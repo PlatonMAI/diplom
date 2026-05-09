@@ -1,0 +1,17 @@
+scheduler:
+  url: "http://localhost:8080"
+
+scheduler_db:
+  url: "postgresql://postgres:postgres@localhost:5432/scheduler_db"
+
+metrics_db:
+  url: "postgresql://postgres:postgres@localhost:5432/metrics_db"
+
+collection:
+  interval_seconds: 30
+
+server:
+  host: "0.0.0.0"
+  port: 8000
+
+debug: false

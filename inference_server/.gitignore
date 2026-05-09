@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# PyInstaller artifacts
+build/
+dist/
+*.spec
+
+# Generated gRPC stubs (regenerated via generate_proto.sh)
+inference_pb2.py
+inference_pb2_grpc.py
+
+# Deployment-specific files
+static_config.yaml
+*.onnx
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,12 @@
+CompileFlags:
+  Add:
+    - "-DUSERVER_NAMESPACE=userver"
+    - "-DUSERVER_NAMESPACE_BEGIN=namespace userver { inline namespace v2_16 {"
+    - "-DUSERVER_NAMESPACE_END=} }"
+    - "-DUSERVER=1"
+    - "-std=c++20"
+    - "-I/home/pvlebedko/diplom/schedulerHTTP/src"
+    - "-isystem/usr/include/userver/third_party"
+
+Index:
+  Background: Build

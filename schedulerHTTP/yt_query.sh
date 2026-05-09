@@ -1,0 +1,2 @@
+curl -v -X GET "http://$YT_PROXY/api/v4/get?path=//home/selfdriving/simulator/ci/stablesim/daily/robot-sdc-offline-qa/nirvana/007513f1-7fd7-469a-a79c-131f2952e104/output__WJiRD6jPSFGjPaqQpW-wjw/@_nirvana_meta" \
+    -H "Accept: application/json" -H "Authorization: OAuth $YT_TOKEN" | jq
